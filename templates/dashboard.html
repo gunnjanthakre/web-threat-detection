@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}SecureNet — Dashboard{% endblock %}
+{% block content %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<div class="page">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px">
+    <div>
+      <div class="page-title">Security Dashboard</div>
+      <div class="page-sub">Real-time attack monitoring and threat analysis</div>
+    </div>
+    <a href="/export" class="export-btn">↓ Export CSV</a>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Total Attacks</div>
+      <div class="stat-value red">{{ stats.total }}</div>
+      <div class="stat-sub">all time</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Attack Types</div>
+      <div class="stat-value">{{ stats.by_type|length }}</div>
+      <div class="stat-sub">categories detected</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Unique IPs</div>
+      <div class="stat-value">{{ stats.top_ips|length }}</div>
+      <div class="stat-sub">attackers tracked</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Brute Force IPs</div>
+      <div class="stat-value">{{ stats.brute_count }}</div>
+      <div class="stat-sub">flagged</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Block Rate</div>
+      <div class="stat-value green">100%</div>
+      <div class="stat-sub">all blocked</div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-row">
+    <div class="chart-card">
+      <h3>Attack Type Breakdown</h3>
+      <div class="chart-wrap">
+        {% if stats.by_type %}<canvas id="typeChart"></canvas>
+        {% else %}<div class="empty-state"><div class="icon">📊</div>No data yet</div>{% endif %}
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>Severity Distribution</h3>
+      <div class="chart-wrap">
+        {% if stats.by_severity %}<canvas id="sevChart"></canvas>
+        {% else %}<div class="empty-state"><div class="icon">⚠</div>No data yet</div>{% endif %}
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>Top Attacker IPs</h3>
+      {% if stats.top_ips %}
+      <div>
+        {% set max_c = stats.top_ips[0][1] %}
+        {% for ip,count in stats.top_ips %}
+        <div class="ip-row">
+          <span class="ip-addr">{{ ip }}</span>
+          <div class="ip-bar-wrap"><div class="ip-bar" style="width:{{ (count/max_c*100)|int }}%"></div></div>
+          <span class="ip-count">{{ count }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}<div class="empty-state"><div class="icon">🌐</div>No IPs yet</div>{% endif %}
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="log-header">
+    <div style="font-size:13px;font-weight:700;color:var(--text2)">Attack Log</div>
+    <div class="record-count">{{ logs|length }} records</div>
+  </div>
+
+  <div class="table-wrap">
+    {% if logs %}
+    <table>
+      <thead><tr><th>#</th><th>Timestamp</th><th>IP Address</th><th>Payload</th><th>Attack Type</th><th>Severity</th><th>Field</th><th>Page</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td class="td-muted">#{{ log[0] }}</td>
+          <td class="td-muted">{{ log[7] }}</td>
+          <td class="td-mono" style="color:var(--blue)">{{ log[1] }}</td>
+          <td class="td-payload" title="{{ log[2] }}">{{ log[2] }}</td>
+          <td><span class="type-badge">{{ log[3] }}</span></td>
+          <td><span class="sev sev-{{ log[5] }}">{{ log[5] }}</span></td>
+          <td class="td-muted">{{ log[4] }}</td>
+          <td class="td-muted">{{ log[6] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <div class="icon">🔒</div>
+      No attacks logged yet — go to Login or Search and try a payload
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+const C=['#c0392b','#7a5c00','#1a4a7a','#1a6b3c','#6b2d8b','#2d6b6b'];
+const CA=['#f5c6c0','#eddfa0','#b8d0ef','#b8dfc8','#d4b8e8','#b8dfe8'];
+function mkChart(id,labels,data,colors,bgcolors){
+  new Chart(document.getElementById(id),{
+    type:'doughnut',
+    data:{labels,datasets:[{data,backgroundColor:bgcolors,borderColor:colors,borderWidth:1.5,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#5c5a54',font:{family:'system-ui',size:11},padding:10,boxWidth:10}}},cutout:'62%'}
+  });
+}
+{% if stats.by_type %}
+mkChart('typeChart',[{% for t,c in stats.by_type %}"{{t}}"{% if not loop.last %},{% endif %}{% endfor %}],[{% for t,c in stats.by_type %}{{c}}{% if not loop.last %},{% endif %}{% endfor %}],C,CA);
+{% endif %}
+{% if stats.by_severity %}
+const sc={'CRITICAL':'#c0392b','HIGH':'#7a5c00','MEDIUM':'#1a4a7a'};
+const sca={'CRITICAL':'#f5c6c0','HIGH':'#eddfa0','MEDIUM':'#b8d0ef'};
+mkChart('sevChart',[{% for s,c in stats.by_severity %}"{{s}}"{% if not loop.last %},{% endif %}{% endfor %}],[{% for s,c in stats.by_severity %}{{c}}{% if not loop.last %},{% endif %}{% endfor %}],[{% for s,c in stats.by_severity %}sc["{{s}}"]||'#999'{% if not loop.last %},{% endif %}{% endfor %}],[{% for s,c in stats.by_severity %}sca["{{s}}"]||'#eee'{% if not loop.last %},{% endif %}{% endfor %}]);
+{% endif %}
+</script>
+{% endblock %}

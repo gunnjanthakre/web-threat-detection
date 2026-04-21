@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}SecureNet — Safe vs Unsafe{% endblock %}
+{% block content %}
+<div class="page-md">
+  <div style="margin-bottom:24px">
+    <div class="page-title">Safe vs Unsafe Query</div>
+    <div class="page-sub">Shows exactly why parameterized queries prevent SQL injection — run the same attack on both methods simultaneously</div>
+  </div>
+
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-header"><span class="card-header-title">Enter Test Credentials</span></div>
+    <div class="card-body">
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px">
+          <div class="field" style="margin:0">
+            <label>Username</label>
+            <input type="text" name="username" id="uInput" placeholder="Try an injection payload" autocomplete="off"/>
+          </div>
+          <div class="field" style="margin:0">
+            <label>Password</label>
+            <input type="text" name="password" id="pInput" placeholder="anything"/>
+          </div>
+        </div>
+        <button type="submit" class="btn">Run Comparison</button>
+        <div class="csrf-note" style="margin-top:12px">🔒 CSRF protected</div>
+      </form>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+        <button onclick="setP(&quot;' OR '1'='1&quot;,'x')" style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:5px 11px;font-size:12px;color:#8b2020;cursor:pointer;font-family:ui-monospace,monospace">Auth Bypass</button>
+        <button onclick="setP(&quot;admin'--&quot;,'x')" style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:5px 11px;font-size:12px;color:#8b2020;cursor:pointer;font-family:ui-monospace,monospace">Comment Skip</button>
+        <button onclick="setP('admin','admin123')" style="background:var(--green-bg);border:1px solid var(--green-border);border-radius:5px;padding:5px 11px;font-size:12px;color:var(--green);cursor:pointer;font-family:ui-monospace,monospace">Valid login</button>
+        <button onclick="setP('nobody','wrong')" style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:5px 11px;font-size:12px;color:var(--text3);cursor:pointer;font-family:ui-monospace,monospace">Wrong creds</button>
+      </div>
+    </div>
+  </div>
+
+  {% if result %}
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+
+    <!-- UNSAFE -->
+    <div class="card" style="border-color:{% if result.unsafe_success %}var(--accent-border){% else %}var(--border){% endif %}">
+      <div class="card-header" style="background:{% if result.unsafe_success %}var(--accent-bg){% else %}var(--surface2){% endif %}">
+        <span class="card-header-title" style="color:{% if result.unsafe_success %}var(--accent){% else %}var(--text2){% endif %}">❌ Unsafe — String Concatenation</span>
+        <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:3px;background:var(--accent-bg);color:var(--accent);border:1px solid var(--accent-border)">VULNERABLE</span>
+      </div>
+      <div class="card-body">
+        <div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">The actual SQL executed</div>
+        <div class="query-diff">
+          {% if result.unsafe_error %}
+          <span style="color:var(--accent)">{{ result.unsafe_error }}</span>
+          {% else %}
+          <span class="query-normal">SELECT * FROM users WHERE username='</span><span class="query-injected">{{ result.username }}</span><span class="query-normal">' AND password='{{ result.password }}'</span>
+          {% endif %}
+        </div>
+        <div style="margin-top:14px;padding:12px;border-radius:var(--radius-sm);{% if result.unsafe_success %}background:var(--accent-bg);border:1px solid var(--accent-border){% else %}background:var(--surface2);border:1px solid var(--border){% endif %}">
+          <div style="font-size:13px;font-weight:700;color:{% if result.unsafe_success %}var(--accent){% else %}var(--text2){% endif %}">
+            {% if result.unsafe_success %}🔓 LOGIN SUCCEEDED — attacker is in!{% else %}🔒 Login failed{% endif %}
+          </div>
+          <div style="font-size:12px;color:var(--text2);margin-top:5px;line-height:1.6">
+            {% if result.unsafe_success %}
+            The injected SQL changed the query logic. The database returned a valid user without a correct password. <strong>This is a successful attack.</strong>
+            {% else %}
+            Credentials didn't match, but the query structure is still dangerously vulnerable. A crafted payload would bypass this.
+            {% endif %}
+          </div>
+        </div>
+        <div style="margin-top:12px;font-size:11px;color:var(--text3);background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 11px;font-family:ui-monospace,monospace">
+          Code: query = f"...WHERE username='<strong style='color:var(--accent)'>{'{username}'}</strong>'"
+        </div>
+      </div>
+    </div>
+
+    <!-- SAFE -->
+    <div class="card" style="border-color:var(--green-border)">
+      <div class="card-header" style="background:var(--green-bg)">
+        <span class="card-header-title" style="color:var(--green)">✓ Safe — Parameterized Query</span>
+        <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:3px;background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)">PROTECTED</span>
+      </div>
+      <div class="card-body">
+        <div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">The SQL template (never changes)</div>
+        <div class="query-diff">
+          <span class="query-normal">{{ result.safe_query }}</span>
+        </div>
+        <div style="margin-top:8px;font-size:12px;color:var(--text3)">Parameters passed separately: <code style="background:var(--surface2);border:1px solid var(--border);padding:1px 5px;border-radius:3px;font-family:ui-monospace,monospace;font-size:11px">{{ result.safe_params }}</code></div>
+        <div style="margin-top:14px;padding:12px;border-radius:var(--radius-sm);background:var(--green-bg);border:1px solid var(--green-border)">
+          <div style="font-size:13px;font-weight:700;color:var(--green)">
+            {% if result.safe_success %}✓ Login succeeded (real user matched){% else %}🛡 Injection neutralized — correctly denied{% endif %}
+          </div>
+          <div style="font-size:12px;color:var(--text2);margin-top:5px;line-height:1.6">
+            {% if result.safe_success %}
+            Real credentials matched in the database. Parameterized queries work correctly for legitimate users too.
+            {% else %}
+            The payload <code style="font-size:11px;font-family:ui-monospace,monospace;background:rgba(0,0,0,.05);padding:1px 4px;border-radius:2px">{{ result.username }}</code> was treated as a literal string to search for — not as SQL code. No match found, login denied.
+            {% endif %}
+          </div>
+        </div>
+        <div style="margin-top:12px;font-size:11px;color:var(--text3);background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 11px;font-family:ui-monospace,monospace">
+          Code: cursor.execute(query, <strong style="color:var(--green)">(username, password)</strong>)
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+<script>function setP(u,p){document.getElementById('uInput').value=u;document.getElementById('pInput').value=p}</script>
+{% endblock %}

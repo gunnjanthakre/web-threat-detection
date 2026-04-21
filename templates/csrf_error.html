@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}SecureNet — CSRF Error{% endblock %}
+{% block content %}
+<div class="page-sm">
+  <div style="text-align:center;padding:60px 20px">
+    <div style="font-size:40px;margin-bottom:16px">🛡</div>
+    <div class="page-title" style="color:var(--accent)">CSRF Token Invalid</div>
+    <div class="page-sub" style="margin-top:8px">Your form submission was rejected because the CSRF token was missing or expired. This protects against Cross-Site Request Forgery attacks.</div>
+    <div style="margin-top:24px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;text-align:left">
+      <div style="font-size:12px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">What is CSRF?</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.7">A CSRF attack tricks a logged-in user into submitting a form on a malicious site that targets this application. The CSRF token is a secret value embedded in every form — only this site knows it, so forged requests from other sites are rejected automatically.</div>
+    </div>
+    <a href="/" class="btn btn-red" style="margin-top:20px;text-decoration:none;display:inline-flex">Go back to Login</a>
+  </div>
+</div>
+{% endblock %}

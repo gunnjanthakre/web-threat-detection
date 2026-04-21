@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}SecureNet — Search{% endblock %}
+{% block content %}
+<div class="page-md">
+  <div style="margin-bottom:24px">
+    <div class="page-title">Search Endpoint</div>
+    <div class="page-sub">Second attack surface — demonstrates injection detection on a search input</div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-header-title">Product Search</span>
+      <span style="font-size:12px;color:var(--text3)">Monitored by SecureNet</span>
+    </div>
+    <div class="card-body">
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div class="field">
+          <label>Search Query</label>
+          <div style="display:flex;gap:8px">
+            <input type="text" name="query" id="qInput" placeholder="Search for a product..." autocomplete="off" style="flex:1"/>
+            <button type="submit" class="btn">Search</button>
+          </div>
+        </div>
+      </form>
+      <div class="csrf-note">🔒 CSRF token included in this form</div>
+
+      {% if result %}
+        {% if result.status == 'blocked' %}
+        <div class="detection-box detection-blocked">
+          <div class="detection-header">
+            <div class="icon">⚠</div>
+            <div>
+              <div class="title">SQL Injection in Search — Blocked</div>
+              <div class="subtitle">{{ result.type }} — <span class="sev sev-{{ result.severity }}">{{ result.severity }}</span></div>
+            </div>
+          </div>
+          <div class="steps">
+            <div class="step">
+              <div class="step-num red">1</div>
+              <div class="step-content">
+                <div class="step-label">Malicious Input Detected</div>
+                <div class="step-text">The search field received: <code>{{ result.payload }}</code><br>Matched keyword: <code>{{ result.matched_keyword }}</code></div>
+              </div>
+            </div>
+            <div class="step-divider"></div>
+            <div class="step">
+              <div class="step-num red">2</div>
+              <div class="step-content">
+                <div class="step-label">What the attacker wanted</div>
+                <div class="step-text">{{ result.explanation.what }}</div>
+                <div class="query-diff">
+                  <div style="color:var(--text3);font-size:11px">Without protection, the query would become:</div>
+                  <div class="query-injected" style="margin-top:4px">{{ result.explanation.query_after }}</div>
+                </div>
+              </div>
+            </div>
+            <div class="step-divider"></div>
+            <div class="step">
+              <div class="step-num">3</div>
+              <div class="step-content">
+                <div class="step-label">Prevention</div>
+                <div class="step-text">{{ result.explanation.fix }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <div class="detection-box detection-safe">
+          <div class="detection-header">
+            <div class="icon">✓</div>
+            <div>
+              <div class="title">Search query is safe</div>
+              <div class="subtitle">No injection patterns in "<strong>{{ result.query }}</strong>"</div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+
+  <div style="margin-top:16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px">
+    <div style="font-size:12px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">Test Payloads</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">
+      <button onclick="setQ(&quot;' UNION SELECT username,password FROM users--&quot;)" style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:5px 11px;font-size:12px;color:#8b2020;cursor:pointer;font-family:ui-monospace,monospace">UNION extract</button>
+      <button onclick="setQ(&quot;1' AND 1=1--&quot;)" style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:5px 11px;font-size:12px;color:#8b2020;cursor:pointer;font-family:ui-monospace,monospace">Blind test</button>
+      <button onclick="setQ(&quot;'; DROP TABLE users;--&quot;)" style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:5px 11px;font-size:12px;color:#8b2020;cursor:pointer;font-family:ui-monospace,monospace">DROP TABLE</button>
+      <button onclick="setQ('laptop')" style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:5px 11px;font-size:12px;color:var(--green);cursor:pointer;font-family:ui-monospace,monospace">Normal: laptop</button>
+    </div>
+  </div>
+</div>
+<script>function setQ(q){document.getElementById('qInput').value=q}</script>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}SecureNet — Login{% endblock %}
+{% block content %}
+<div class="page-sm">
+  <div style="text-align:center;margin-bottom:28px">
+    <div class="page-title">Authentication Portal</div>
+    <div class="page-sub">SQL Injection Detection Demo — Login Endpoint</div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-header-title">Sign In</span>
+      <span class="sev sev-MEDIUM" style="font-size:10px">Protected by SecureNet</span>
+    </div>
+    <div class="card-body">
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div class="field">
+          <label>Username</label>
+          <input type="text" name="username" id="uInput" placeholder="Enter username" autocomplete="off"/>
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" name="password" placeholder="Enter password"/>
+        </div>
+        <button type="submit" class="btn btn-full btn-red">Sign In</button>
+      </form>
+
+      <div class="csrf-note">
+        🔒 CSRF protection active — each form submission is token-verified
+      </div>
+
+      {% if result %}
+        {% if result.status == 'blocked' %}
+        <div class="detection-box detection-blocked">
+          <div class="detection-header">
+            <div class="icon">⚠</div>
+            <div>
+              <div class="title">Attack Detected & Blocked</div>
+              <div class="subtitle">{{ result.type }} — <span class="sev sev-{{ result.severity }}">{{ result.severity }}</span></div>
+            </div>
+          </div>
+          <div class="steps">
+            <div class="step">
+              <div class="step-num red">1</div>
+              <div class="step-content">
+                <div class="step-label">What was entered</div>
+                <div class="step-text">The <strong>{{ result.field }}</strong> field received: <code>{{ result.payload }}</code></div>
+              </div>
+            </div>
+            <div class="step-divider"></div>
+            <div class="step">
+              <div class="step-num red">2</div>
+              <div class="step-content">
+                <div class="step-label">How we detected it</div>
+                <div class="step-text">Our detector scanned the input and matched the known SQL injection keyword <code>{{ result.matched_keyword }}</code>. {{ result.explanation.how|safe }}</div>
+              </div>
+            </div>
+            <div class="step-divider"></div>
+            <div class="step">
+              <div class="step-num red">3</div>
+              <div class="step-content">
+                <div class="step-label">What the attacker was trying to do</div>
+                <div class="step-text">{{ result.explanation.what }}</div>
+                <div class="query-diff" style="margin-top:8px">
+                  <div><span style="color:var(--text3);font-size:11px">Normal query:</span></div>
+                  <div class="query-normal">{{ result.explanation.query_before }}</div>
+                  <div style="margin-top:6px"><span style="color:var(--text3);font-size:11px">Injected query would be:</span></div>
+                  <div><span class="query-injected">{{ result.explanation.query_after }}</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="step-divider"></div>
+            <div class="step">
+              <div class="step-num">4</div>
+              <div class="step-content">
+                <div class="step-label">Fix / Prevention</div>
+                <div class="step-text">{{ result.explanation.fix }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {% elif result.status == 'brute' %}
+        <div class="detection-box detection-brute">
+          <div class="detection-header">
+            <div class="icon">🚫</div>
+            <div>
+              <div class="title">Brute Force Detected</div>
+              <div class="subtitle">{{ result.message }}</div>
+            </div>
+          </div>
+          <div class="steps">
+            <div class="step">
+              <div class="step-num red">!</div>
+              <div class="step-content">
+                <div class="step-label">What happened</div>
+                <div class="step-text">Your IP made 5 or more login attempts within 5 minutes. This is a brute force pattern — trying many passwords to guess the right one. The IP is now temporarily blocked.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {% else %}
+        <div class="detection-box detection-safe">
+          <div class="detection-header">
+            <div class="icon">✓</div>
+            <div>
+              <div class="title">Input is Clean</div>
+              <div class="subtitle">No SQL injection patterns detected in this request</div>
+            </div>
+          </div>
+          <div class="steps">
+            <div class="step">
+              <div class="step-num">1</div>
+              <div class="step-content">
+                <div class="step-label">What we checked</div>
+                <div class="step-text">Both the username and password fields were scanned against 6 attack categories: Authentication Bypass, Comment Injection, UNION Attack, DDL Injection, Data Extraction, and Blind Injection.</div>
+              </div>
+            </div>
+            <div class="step-divider"></div>
+            <div class="step">
+              <div class="step-num">2</div>
+              <div class="step-content">
+                <div class="step-label">Result</div>
+                <div class="step-text">No known injection keywords matched. The request was forwarded to the database safely. This is what a normal, legitimate login attempt looks like.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+
+  <div style="margin-top:20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px">
+    <div style="font-size:12px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">Quick Test Payloads</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">
+      <button onclick="setP(&quot;' OR '1'='1&quot;)" style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:5px 11px;font-size:12px;color:#8b2020;cursor:pointer;font-family:ui-monospace,monospace;transition:border-color .15s" onmouseover="this.style.borderColor='#c0392b'" onmouseout="this.style.borderColor='var(--border)'">' OR '1'='1</button>
+      <button onclick="setP(&quot;admin'--&quot;)" style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:5px 11px;font-size:12px;color:#8b2020;cursor:pointer;font-family:ui-monospace,monospace;transition:border-color .15s" onmouseover="this.style.borderColor='#c0392b'" onmouseout="this.style.borderColor='var(--border)'">admin'--</button>
+      <button onclick="setP(&quot;' UNION SELECT username,password FROM users--&quot;)" style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:5px 11px;font-size:12px;color:#8b2020;cursor:pointer;font-family:ui-monospace,monospace;transition:border-color .15s" onmouseover="this.style.borderColor='#c0392b'" onmouseout="this.style.borderColor='var(--border)'">UNION SELECT</button>
+      <button onclick="setP(&quot;'; DROP TABLE users;--&quot;)" style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:5px 11px;font-size:12px;color:#8b2020;cursor:pointer;font-family:ui-monospace,monospace;transition:border-color .15s" onmouseover="this.style.borderColor='#c0392b'" onmouseout="this.style.borderColor='var(--border)'">DROP TABLE</button>
+      <button onclick="setP(&quot;1' AND 1=1--&quot;)" style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:5px 11px;font-size:12px;color:#8b2020;cursor:pointer;font-family:ui-monospace,monospace;transition:border-color .15s" onmouseover="this.style.borderColor='#c0392b'" onmouseout="this.style.borderColor='var(--border)'">Blind 1=1</button>
+    </div>
+  </div>
+</div>
+<script>function setP(p){document.getElementById('uInput').value=p}</script>
+{% endblock %}
