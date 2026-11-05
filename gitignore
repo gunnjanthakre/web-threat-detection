@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Database (generated at runtime by init_db())
+*.db
+*.sqlite3
+
+# OS / editor
+.DS_Store
+__MACOSX/
+.idea/
+.vscode/
